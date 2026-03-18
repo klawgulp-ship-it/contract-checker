@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contract Checker — SnipeLink LLC</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0a0a0a;
+      color: #e0e0e0;
+      min-height: 100vh;
+    }
+    .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+    header {
+      text-align: center;
+      padding: 40px 0 30px;
+      border-bottom: 1px solid #222;
+      margin-bottom: 30px;
+    }
+    h1 {
+      font-size: 2.2em;
+      color: #00ff88;
+      margin-bottom: 8px;
+    }
+    .subtitle { color: #888; font-size: 1.1em; }
+    .brand { color: #555; font-size: 0.85em; margin-top: 8px; }
+    .brand a { color: #00ff88; text-decoration: none; }
+
+    .upload-zone {
+      border: 2px dashed #333;
+      border-radius: 12px;
+      padding: 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 20px;
+    }
+    .upload-zone:hover, .upload-zone.dragover {
+      border-color: #00ff88;
+      background: #0d1f15;
+    }
+    .upload-zone h3 { color: #ccc; margin-bottom: 8px; }
+    .upload-zone p { color: #666; font-size: 0.9em; }
+    .upload-zone input { display: none; }
+
+    .or-divider {
+      text-align: center;
+      color: #555;
+      margin: 15px 0;
+      font-size: 0.9em;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 8px;
+      color: #e0e0e0;
+      padding: 15px;
+      font-size: 0.95em;
+      resize: vertical;
+      font-family: inherit;
+    }
+    textarea:focus { outline: none; border-color: #00ff88; }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      margin-top: 15px;
+      align-items: center;
+    }
+    select {
+      background: #111;
+      border: 1px solid #333;
+      color: #e0e0e0;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.95em;
+      flex: 1;
+    }
+    button {
+      background: #00ff88;
+      color: #000;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 8px;
+      font-size: 1em;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      flex: 1;
+    }
+    button:hover { background: #00cc6a; }
+    button:disabled { background: #333; color: #666; cursor: not-allowed; }
+
+    .loading {
+      text-align: center;
+      padding: 40px;
+      display: none;
+    }
+    .loading.active { display: block; }
+    .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid #222;
+      border-top-color: #00ff88;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 15px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .results { display: none; margin-top: 30px; }
+    .results.active { display: block; }
+
+    .risk-badge {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: 0.9em;
+      text-transform: uppercase;
+    }
+    .risk-high { background: #ff000030; color: #ff4444; border: 1px solid #ff000050; }
+    .risk-medium { background: #ff880030; color: #ffaa44; border: 1px solid #ff880050; }
+    .risk-low { background: #00ff8830; color: #00ff88; border: 1px solid #00ff8850; }
+
+    .summary-box {
+      background: #111;
+      border: 1px solid #222;
+      border-radius: 10px;
+      padding: 20px;
+      margin: 20px 0;
+    }
+    .summary-box h3 { color: #00ff88; margin-bottom: 10px; }
+
+    .flag {
+      background: #111;
+      border-left: 4px solid;
+      border-radius: 0 8px 8px 0;
+      padding: 16px 20px;
+      margin: 12px 0;
+    }
+    .flag.red { border-color: #ff4444; }
+    .flag.yellow { border-color: #ffaa44; }
+    .flag.green { border-color: #00ff88; }
+    .flag-severity {
+      font-weight: 700;
+      font-size: 0.8em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .flag.red .flag-severity { color: #ff4444; }
+    .flag.yellow .flag-severity { color: #ffaa44; }
+    .flag.green .flag-severity { color: #00ff88; }
+    .flag-clause {
+      color: #ccc;
+      font-style: italic;
+      margin-bottom: 8px;
+      font-size: 0.9em;
+      border-left: 2px solid #333;
+      padding-left: 10px;
+    }
+    .flag-explanation { margin-bottom: 6px; }
+    .flag-suggestion { color: #00ff88; font-size: 0.9em; }
+
+    .state-notes {
+      background: #0d1520;
+      border: 1px solid #1a3050;
+      border-radius: 8px;
+      padding: 15px;
+      margin-top: 15px;
+      color: #88bbff;
+      font-size: 0.9em;
+    }
+
+    .disclaimer {
+      text-align: center;
+      color: #444;
+      font-size: 0.8em;
+      margin-top: 40px;
+      padding: 20px;
+      border-top: 1px solid #1a1a1a;
+    }
+
+    .file-name {
+      color: #00ff88;
+      margin-top: 10px;
+      font-size: 0.9em;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Contract Checker</h1>
+      <p class="subtitle">Upload any contract. Find out if you're getting ripped off.</p>
+      <p class="brand">by <a href="https://snipelink.com" target="_blank">SnipeLink LLC</a></p>
+    </header>
+
+    <div class="upload-zone" id="dropZone">
+      <h3>Drop your contract here</h3>
+      <p>PDF or TXT — up to 10MB</p>
+      <input type="file" id="fileInput" accept=".pdf,.txt">
+      <p class="file-name" id="fileName"></p>
+    </div>
+
+    <div class="or-divider">— or paste the contract text —</div>
+
+    <textarea id="pasteArea" placeholder="Paste your lease, employment contract, terms of service, etc..."></textarea>
+
+    <div class="controls">
+      <select id="stateSelect">
+        <option value="">Select your state (optional)</option>
+        <option value="Alabama">Alabama</option><option value="Alaska">Alaska</option>
+        <option value="Arizona">Arizona</option><option value="Arkansas">Arkansas</option>
+        <option value="California">California</option><option value="Colorado">Colorado</option>
+        <option value="Connecticut">Connecticut</option><option value="Delaware">Delaware</option>
+        <option value="Florida">Florida</option><option value="Georgia">Georgia</option>
+        <option value="Hawaii">Hawaii</option><option value="Idaho">Idaho</option>
+        <option value="Illinois">Illinois</option><option value="Indiana">Indiana</option>
+        <option value="Iowa">Iowa</option><option value="Kansas">Kansas</option>
+        <option value="Kentucky">Kentucky</option><option value="Louisiana">Louisiana</option>
+        <option value="Maine">Maine</option><option value="Maryland">Maryland</option>
+        <option value="Massachusetts">Massachusetts</option><option value="Michigan">Michigan</option>
+        <option value="Minnesota">Minnesota</option><option value="Mississippi">Mississippi</option>
+        <option value="Missouri">Missouri</option><option value="Montana">Montana</option>
+        <option value="Nebraska">Nebraska</option><option value="Nevada">Nevada</option>
+        <option value="New Hampshire">New Hampshire</option><option value="New Jersey">New Jersey</option>
+        <option value="New Mexico">New Mexico</option><option value="New York">New York</option>
+        <option value="North Carolina">North Carolina</option><option value="North Dakota">North Dakota</option>
+        <option value="Ohio">Ohio</option><option value="Oklahoma">Oklahoma</option>
+        <option value="Oregon">Oregon</option><option value="Pennsylvania">Pennsylvania</option>
+        <option value="Rhode Island">Rhode Island</option><option value="South Carolina">South Carolina</option>
+        <option value="South Dakota">South Dakota</option><option value="Tennessee">Tennessee</option>
+        <option value="Texas">Texas</option><option value="Utah">Utah</option>
+        <option value="Vermont">Vermont</option><option value="Virginia">Virginia</option>
+        <option value="Washington">Washington</option><option value="West Virginia">West Virginia</option>
+        <option value="Wisconsin">Wisconsin</option><option value="Wyoming">Wyoming</option>
+      </select>
+      <button id="analyzeBtn" onclick="analyze()">Analyze Contract</button>
+    </div>
+
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p>Analyzing your contract...</p>
+      <p style="color: #555; font-size: 0.85em; margin-top: 5px;">This usually takes 10-20 seconds</p>
+    </div>
+
+    <div class="results" id="results"></div>
+
+    <div class="disclaimer">
+      This tool provides informational analysis only — not legal advice.<br>
+      Consult a licensed attorney for legal decisions.
+    </div>
+  </div>
+
+  <script>
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const fileName = document.getElementById('fileName');
+    let selectedFile = null;
+
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (e.dataTransfer.files.length) {
+        selectedFile = e.dataTransfer.files[0];
+        fileName.textContent = selectedFile.name;
+      }
+    });
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length) {
+        selectedFile = fileInput.files[0];
+        fileName.textContent = selectedFile.name;
+      }
+    });
+
+    async function analyze() {
+      const pasteText = document.getElementById('pasteArea').value.trim();
+      const state = document.getElementById('stateSelect').value;
+      const btn = document.getElementById('analyzeBtn');
+      const loading = document.getElementById('loading');
+      const results = document.getElementById('results');
+
+      if (!selectedFile && !pasteText) {
+        alert('Upload a file or paste contract text first.');
+        return;
+      }
+
+      btn.disabled = true;
+      loading.classList.add('active');
+      results.classList.remove('active');
+
+      try {
+        let data;
+        if (selectedFile) {
+          const form = new FormData();
+          form.append('contract', selectedFile);
+          if (state) form.append('state', state);
+          const res = await fetch('/api/analyze', { method: 'POST', body: form });
+          data = await res.json();
+          if (!res.ok) throw new Error(data.error);
+        } else {
+          const res = await fetch('/api/analyze-text', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: pasteText, state })
+          });
+          data = await res.json();
+          if (!res.ok) throw new Error(data.error);
+        }
+        renderResults(data);
+      } catch (err) {
+        results.innerHTML = `<div class="summary-box" style="border-color: #ff4444;"><h3 style="color: #ff4444;">Error</h3><p>${err.message}</p></div>`;
+        results.classList.add('active');
+      } finally {
+        btn.disabled = false;
+        loading.classList.remove('active');
+      }
+    }
+
+    function renderResults(data) {
+      const results = document.getElementById('results');
+      const riskClass = `risk-${data.overallRisk}`;
+
+      let flagsHtml = data.flags.map(f => `
+        <div class="flag ${f.severity}">
+          <div class="flag-severity">${f.severity === 'red' ? 'WARNING' : f.severity === 'yellow' ? 'CAUTION' : 'OK'}</div>
+          <div class="flag-clause">"${escHtml(f.clause)}"</div>
+          <div class="flag-explanation">${escHtml(f.explanation)}</div>
+          <div class="flag-suggestion">${escHtml(f.suggestion)}</div>
+        </div>
+      `).join('');
+
+      let stateHtml = data.stateNotes ? `<div class="state-notes"><strong>State-Specific Notes:</strong> ${escHtml(data.stateNotes)}</div>` : '';
+
+      results.innerHTML = `
+        <div class="summary-box">
+          <h3>Analysis Complete — <span class="risk-badge ${riskClass}">${data.overallRisk} risk</span></h3>
+          <p style="margin-top: 12px;">${escHtml(data.summary)}</p>
+          <p style="margin-top: 8px; color: #888; font-size: 0.9em;">Contract Type: ${escHtml(data.contractType)}</p>
+          ${stateHtml}
+        </div>
+        <h3 style="margin: 20px 0 10px;">Flagged Clauses (${data.flags.length})</h3>
+        ${flagsHtml}
+      `;
+      results.classList.add('active');
+    }
+
+    function escHtml(s) {
+      const d = document.createElement('div');
+      d.textContent = s;
+      return d.innerHTML;
+    }
+  </script>
+</body>
+</html>
